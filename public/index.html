@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>导航网站测试版</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: #eef4ff;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(900px 500px at 50% -10%, #2e5a88, #10233c 60%, #0a1729);
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 42px 20px 60px; }
+  .clock { text-align: center; font-size: clamp(52px, 10vw, 92px); font-weight: 700; letter-spacing: 2px; line-height: 1; }
+  .hello { text-align: center; margin: 14px 0 6px; font-size: 20px; }
+  .date { text-align: center; color: #b9cbe4; margin-bottom: 28px; }
+  .search {
+    display: flex; gap: 8px; max-width: 680px; margin: 0 auto 34px;
+    background: rgba(255,255,255,.96); border-radius: 999px; padding: 6px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.28);
+  }
+  .search select, .search input, .search button { border: 0; font-size: 16px; outline: none; }
+  .search select { background: transparent; color: #23405f; padding: 0 6px; }
+  .search input { flex: 1; min-width: 0; padding: 10px 4px; color: #16304d; background: transparent; }
+  .search button {
+    background: #1f6fd1; color: #fff; border-radius: 999px;
+    padding: 10px 22px; cursor: pointer; font-weight: 600;
+  }
+  .search button:hover { background: #185daa; }
+  .drawer {
+    background: rgba(13, 32, 56, .72); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 20px; margin-bottom: 18px; overflow: hidden;
+  }
+  .drawer-head {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    background: transparent; border: 0; color: #fff; cursor: pointer;
+    padding: 16px 20px; font-size: 18px; font-weight: 700; text-align: left;
+  }
+  .drawer-head .layers { color: #f2b705; font-size: 20px; }
+  .drawer-head .count { color: #9db8d8; font-size: 13px; font-weight: 400; }
+  .drawer-head .arrow { margin-left: auto; transition: transform .2s; color: #9db8d8; }
+  .drawer.closed .arrow { transform: rotate(-90deg); }
+  .drawer.closed .cards { display: none; }
+  .cards {
+    display: grid; gap: 12px; padding: 4px 16px 18px;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  @media (max-width: 1024px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) {
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .wrap { padding: 28px 12px 44px; }
+    .search button { padding: 10px 14px; }
+  }
+  .card {
+    display: flex; gap: 10px; align-items: flex-start; min-width: 0;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09);
+    border-radius: 14px; padding: 12px; color: #fff; text-decoration: none;
+  }
+  .card:hover { background: rgba(255,255,255,.14); }
+  .card img { width: 34px; height: 34px; border-radius: 8px; flex: none; background: #fff; object-fit: contain; }
+  .card .name { display: block; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .desc { display: block; color: #a9c0dc; font-size: 12px; margin-top: 3px; line-height: 1.45; }
+  .card .text { min-width: 0; }
+  .empty { text-align: center; color: #b9cbe4; padding: 30px 0; }
+  .foot { display: flex; justify-content: center; gap: 14px; align-items: center; margin-top: 8px; color: #8fa9c9; font-size: 13px; }
+  .foot button {
+    background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.2);
+    border-radius: 999px; padding: 8px 18px; cursor: pointer; font-size: 14px;
+  }
+  .admin {
+    display: none; background: #fff; color: #16304d; border-radius: 20px;
+    padding: 22px; margin-top: 18px;
+  }
+  .admin.open { display: block; }
+  .admin h2 { margin: 0 0 4px; font-size: 20px; }
+  .admin .tip { color: #5b748f; font-size: 13px; margin-bottom: 16px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
+  .form label { font-size: 13px; color: #405a76; display: block; }
+  .form input, .form select {
+    width: 100%; margin-top: 4px; padding: 10px; font-size: 15px;
+    border: 1px solid #c6d4e6; border-radius: 10px; outline: none; background: #fff;
+  }
+  .form input:focus, .form select:focus { border-color: #1f6fd1; }
+  .form .wide { grid-column: 1 / -1; }
+  .admin-actions { display: flex; gap: 10px; margin: 14px 0 20px; }
+  .admin-actions button, .row button {
+    border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; font-size: 14px;
+  }
+  .save { background: #1f6fd1; color: #fff; font-weight: 600; }
+  .cancel { background: #e8eff8; color: #23405f; }
+  .msg { min-height: 20px; font-size: 14px; margin-bottom: 8px; }
+  .msg.bad { color: #c0392b; }
+  .msg.good { color: #1e8449; }
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-top: 1px solid #e3ebf5; font-size: 14px;
+  }
+  .row .info { flex: 1; min-width: 0; }
+  .row .info b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .info span { color: #6b84a0; font-size: 12px; word-break: break-all; }
+  .row .edit { background: #e8eff8; color: #23405f; }
+  .row .del { background: #fdecea; color: #c0392b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="clock" id="clock">--:--</div>
+  <div class="hello" id="hello">老大好</div>
+  <div class="date" id="date"></div>
+
+  <form class="search" id="searchForm">
+    <select id="engine" aria-label="选搜索">
+      <option value="google">谷歌</option>
+      <option value="bing">必应</option>
+      <option value="baidu">百度</option>
+    </select>
+    <input id="keyword" type="search" placeholder="想搜什么，敲回车就走" autocomplete="off">
+    <button type="submit">搜索</button>
+  </form>
+
+  <main id="drawers"></main>
+  <div class="empty" id="empty" hidden>还没有链接，点下面「管理链接」加第一条。</div>
+
+  <div class="foot">
+    <span>导航网站测试版 · 几百行代码从零拼的</span>
+    <button type="button" id="adminToggle">管理链接</button>
+  </div>
+
+  <section class="admin" id="admin">
+    <h2>后台管理链接</h2>
+    <div class="tip">加、改、删都在这里，存好刷新还在。抽屉从下拉里选原来的，不怕打错字；要新抽屉就选「＋ 新建抽屉」再填名字。</div>
+    <form class="form" id="linkForm">
+      <label>抽屉<select id="fGroupSelect"></select></label>
+      <label>标题<input id="fTitle" placeholder="比如：谷歌" required></label>
+      <label class="wide" id="newGroupLabel" hidden>新抽屉名<input id="fGroupNew" placeholder="比如：娱乐"></label>
+      <label class="wide">网址<input id="fUrl" placeholder="https://www.google.com" required></label>
+      <label class="wide">一小行介绍<input id="fDesc" placeholder="比如：搜东西用它"></label>
+    </form>
+    <div class="admin-actions">
+      <button type="button" class="save" id="saveBtn">加链接</button>
+      <button type="button" class="cancel" id="cancelBtn" hidden>取消改</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="adminList"></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+// 抓不到图标时前端再兜一层：层叠书本，黄上深下。
+const BOOK_ICON = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+  '<rect x="10" y="38" width="44" height="10" rx="3" fill="#1f3a5f"/>' +
+  '<rect x="10" y="27" width="44" height="10" rx="3" fill="#2e5a88"/>' +
+  '<rect x="10" y="16" width="44" height="10" rx="3" fill="#f2b705"/></svg>');
+
+const ENGINES = {
+  google: "https://www.google.com/search?q=",
+  bing: "https://www.bing.com/search?q=",
+  baidu: "https://www.baidu.com/s?wd=",
+};
+
+let links = [];
+let editingId = null;
+const closedGroups = new Set();
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function buildSearchUrl(engine, keyword) {
+  return (ENGINES[engine] || ENGINES.google) + encodeURIComponent(keyword.trim());
+}
+
+function tickClock() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  $("clock").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+  const h = now.getHours();
+  $("hello").textContent =
+    h < 6 ? "夜深了，老大" : h < 9 ? "老大，早上好" : h < 12 ? "老大，上午好" :
+    h < 14 ? "老大，中午好" : h < 18 ? "老大，下午好" : "老大，晚上好";
+  const week = "日一二三四五六"[now.getDay()];
+  $("date").textContent =
+    now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() +
+    "日 星期" + week + " · " + pad(now.getHours()) + ":" + pad(now.getMinutes()) +
+    ":" + pad(now.getSeconds());
+}
+
+function groupLinks() {
+  const groups = new Map();
+  for (const item of links) {
+    const name = item.group || "未分组";
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(item);
+  }
+  return groups;
+}
+
+function renderDrawers() {
+  const box = $("drawers");
+  box.innerHTML = "";
+  $("empty").hidden = links.length > 0;
+  for (const [name, items] of groupLinks()) {
+    const section = document.createElement("section");
+    section.className = "drawer" + (closedGroups.has(name) ? " closed" : "");
+    section.dataset.group = name;
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "drawer-head";
+    head.setAttribute("aria-expanded", String(!closedGroups.has(name)));
+    head.innerHTML = '<span class="layers">▦</span>' + esc(name) +
+      '<span class="count">' + items.length + ' 个链接</span><span class="arrow">▾</span>';
+    head.addEventListener("click", () => {
+      if (closedGroups.has(name)) closedGroups.delete(name);
+      else closedGroups.add(name);
+      renderDrawers();
+    });
+    const cards = document.createElement("div");
+    cards.className = "cards";
+    for (const item of items) {
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.innerHTML =
+        '<img alt="" src="/api/icon?url=' + encodeURIComponent(item.url) + '">' +
+        '<span class="text"><span class="name">' + esc(item.title) + "</span>" +
+        '<span class="desc">' + esc(item.desc || "") + "</span></span>";
+      a.querySelector("img").addEventListener("error", (e) => { e.target.src = BOOK_ICON; });
+      cards.appendChild(a);
+    }
+    section.append(head, cards);
+    box.appendChild(section);
+  }
+}
+
+function renderAdminList() {
+  const box = $("adminList");
+  box.innerHTML = "";
+  for (const item of links) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML =
+      '<div class="info"><b>' + esc(item.group) + " · " + esc(item.title) + "</b>" +
+      "<span>" + esc(item.url) + "</span></div>" +
+      '<button type="button" class="edit">改</button>' +
+      '<button type="button" class="del">删</button>';
+    row.querySelector(".edit").addEventListener("click", () => startEdit(item));
+    row.querySelector(".del").addEventListener("click", () => deleteLink(item));
+    box.appendChild(row);
+  }
+}
+
+const NEW_GROUP = "__new__";
+
+function groupNames() { return [...groupLinks().keys()]; }
+
+function syncNewGroupInput(focus) {
+  const isNew = $("fGroupSelect").value === NEW_GROUP;
+  $("newGroupLabel").hidden = !isNew;
+  if (isNew && focus) $("fGroupNew").focus();
+}
+
+// wanted 不传就保住当前选择；选项是现有全部抽屉 + 最后一项新建。
+function fillGroupOptions(wanted) {
+  const sel = $("fGroupSelect");
+  const current = wanted !== undefined ? wanted : sel.value;
+  const names = groupNames();
+  sel.innerHTML = "";
+  for (const name of names) sel.add(new Option(name, name));
+  sel.add(new Option("＋ 新建抽屉", NEW_GROUP));
+  sel.value = names.includes(current) || current === NEW_GROUP
+    ? current : (names[0] || NEW_GROUP);
+  syncNewGroupInput(false);
+}
+
+function render() { renderDrawers(); renderAdminList(); fillGroupOptions(); }
+
+function say(text, ok) {
+  $("msg").textContent = text;
+  $("msg").className = "msg " + (ok ? "good" : "bad");
+}
+
+async function api(path, options) {
+  const resp = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || "后台没回话，再试一次");
+  return data;
+}
+
+async function loadLinks() {
+  links = await api("/api/links");
+  render();
+}
+
+function chosenGroup() {
+  if ($("fGroupSelect").value !== NEW_GROUP) return $("fGroupSelect").value;
+  const name = $("fGroupNew").value.trim();
+  return groupNames().find((n) => n.trim() === name) || name;
+}
+
+function formData() {
+  return {
+    group: chosenGroup(),
+    title: $("fTitle").value.trim(),
+    url: $("fUrl").value.trim(),
+    desc: $("fDesc").value.trim(),
+  };
+}
+
+function resetForm() {
+  editingId = null;
+  $("linkForm").reset();
+  $("fGroupNew").value = "";
+  fillGroupOptions();
+  $("saveBtn").textContent = "加链接";
+  $("cancelBtn").hidden = true;
+}
+
+function startEdit(item) {
+  editingId = item.id;
+  $("fGroupNew").value = "";
+  fillGroupOptions(item.group || "未分组");
+  $("fTitle").value = item.title || "";
+  $("fUrl").value = item.url || "";
+  $("fDesc").value = item.desc || "";
+  $("saveBtn").textContent = "存修改";
+  $("cancelBtn").hidden = false;
+  $("admin").scrollIntoView({ behavior: "smooth" });
+}
+
+async function saveLink() {
+  const data = formData();
+  if (!data.group) { say("新抽屉名不能为空，填个名字，或选原来的抽屉。", false); return; }
+  if (!data.title || !data.url) { say("标题和网址都要填。", false); return; }
+  try {
+    if (editingId) await api("/api/links/" + editingId, { method: "PUT", body: JSON.stringify(data) });
+    else await api("/api/links", { method: "POST", body: JSON.stringify(data) });
+    say(editingId ? "改好了，刷新也在。" : "加好了，刷新也在。", true);
+    resetForm();
+    await loadLinks();
+    fillGroupOptions(data.group);
+  } catch (err) { say(err.message, false); }
+}
+
+async function deleteLink(item) {
+  if (!confirm("删掉「" + item.title + "」？")) return;
+  try {
+    await api("/api/links/" + item.id, { method: "DELETE" });
+    if (editingId === item.id) resetForm();
+    say("删好了。", true);
+    await loadLinks();
+  } catch (err) { say(err.message, false); }
+}
+
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const keyword = $("keyword").value.trim();
+  if (keyword) window.open(buildSearchUrl($("engine").value, keyword), "_blank", "noopener");
+});
+$("adminToggle").addEventListener("click", () => $("admin").classList.toggle("open"));
+$("fGroupSelect").addEventListener("change", () => syncNewGroupInput(true));
+$("saveBtn").addEventListener("click", saveLink);
+$("cancelBtn").addEventListener("click", resetForm);
+
+tickClock();
+setInterval(tickClock, 1000);
+loadLinks().catch((err) => { $("empty").hidden = false; $("empty").textContent = "链接没读出来：" + err.message; });
+
+// 留个小口给自动验收测逻辑，不影响正常用。
+window.__navTest = { buildSearchUrl, groupNames, chosenGroup, getLinks: () => links };
+</script>
+</body>
+</html>

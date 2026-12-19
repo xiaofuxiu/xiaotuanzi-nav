@@ -1,0 +1,17 @@
+# 这是例子，不是真配置。照 README 网页步骤部署的人用不上这个文件。
+# 想用命令部署的人：把这个文件改名成 wrangler.toml，
+# 把下面 id 换成你自己 KV 柜子的编号，再部署。
+# 变量名 LINKS 不能改，代码里认的就是这个名字。
+
+name = "xiaotuanzi-nav"
+main = "worker.js"
+compatibility_date = "2024-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "LINKS"
+id = "在这里填你自己的KV柜子编号"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"

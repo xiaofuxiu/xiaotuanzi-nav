@@ -1,0 +1,6 @@
+heartbeat.log
+*.zip
+*.png
+wrangler.toml
+.wrangler/
+__pycache__/
